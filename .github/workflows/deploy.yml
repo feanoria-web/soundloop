@@ -1,0 +1,47 @@
+# main dalına her gönderimde siteyi derleyip GitHub Pages'e yayınlar.
+# Pages siteyi /soundloop/ alt yolundan sunduğu için derleme göreli yollarla
+# (--base=./) ve #/ adresleriyle (VITE_ROUTER=hash) yapılır. Böylece sayfa
+# yenilendiğinde ya da bir bağlantı doğrudan açıldığında 404 alınmaz.
+# Kaynak koda dokunmaz; yerelde `npm run dev` eskisi gibi çalışır.
+name: Pages'e yayınla
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build -- --base=./
+        env:
+          VITE_ROUTER: hash
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
