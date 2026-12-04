@@ -1,6 +1,6 @@
 /**
  * Oynatıcı durumu: çalan şarkı, bağlam (albüm/liste), sıra, karıştır/tekrar,
- * radyo ve reklam modları. Ses motoru bu durumu `PlayerController` üzerinden izler.
+ * 16 EQ ön ayarı, canlı radyo, reklam ve Jam / cihaz senkronizasyonu.
  */
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
@@ -9,19 +9,17 @@ import type { AdSpot, ContextRef, NowPlaying, StationDTO, TrackDTO } from '../ap
 import { STORAGE_PREFIX } from '../config'
 import { rng, shuffled } from '../lib/seed'
 import { engine } from './engine'
-import type { EqPresetId } from './synth'
+import { EQ_PRESETS, type EqGains, type EqPresetId } from './eq'
 
 export type RepeatMode = 'off' | 'all' | 'one'
 
 export interface PlayContext {
-  kind: 'release' | 'playlist' | 'artist' | 'liked' | 'search' | 'genre' | 'track' | 'chart' | 'profile' | 'label'
+  kind: 'release' | 'playlist' | 'artist' | 'liked' | 'search' | 'genre' | 'track' | 'chart' | 'profile' | 'label' | 'jam'
   id: string
   name: string
-  /** Bağlamın sayfası (sıra ekranında bağlantı için). */
   href?: string
 }
 
-/** Kaç şarkıda bir reklam çalınacağı (ücretsiz plan). */
 export const ADS_EVERY = 3
 
 interface PlayerData {
@@ -43,6 +41,7 @@ interface PlayerData {
   shuffle: boolean
   repeat: RepeatMode
   eq: EqPresetId
+  customGains: EqGains
   syncToken: number
   sinceAd: number
   adsEnabled: boolean
@@ -67,14 +66,24 @@ interface PlayerActions {
   playFromQueue(index: number): void
   playFromOrder(orderPos: number): void
   setEq(eq: EqPresetId): void
+  setCustomBand(bandIndex: number, gainDb: number): void
   setAdsEnabled(enabled: boolean): void
-  tick(dtSeconds: number): void
+  onAudioTimeUpdate(positionSec: number, durationSec: number): void
+  onAudioEnded(): void
+  applyExternalSync(payload: {
+    track: TrackDTO | null
+    positionSec: number
+    isPlaying: boolean
+    queue?: TrackDTO[]
+    context?: PlayContext | null
+  }): void
+  tickRadio(): void
   reset(): void
 }
 
 export type PlayerState = PlayerData & PlayerActions
 
-const IDLE: Omit<PlayerData, 'volume' | 'muted' | 'shuffle' | 'repeat' | 'eq' | 'adsEnabled'> = {
+const IDLE: Omit<PlayerData, 'volume' | 'muted' | 'shuffle' | 'repeat' | 'eq' | 'customGains' | 'adsEnabled'> = {
   mode: 'idle',
   current: null,
   station: null,
@@ -111,7 +120,6 @@ function record(track: TrackDTO | null, context?: PlayContext | null) {
 export const usePlayer = create<PlayerState>()(
   persist(
     (set, get) => {
-      /** Sıradaki şarkıya geçer. `auto`: şarkı kendiliğinden bitti. */
       const advance = (auto: boolean) => {
         const s = get()
         if (auto && s.repeat === 'one' && s.current) {
@@ -120,7 +128,16 @@ export const usePlayer = create<PlayerState>()(
         }
         if (s.queue.length > 0) {
           const [nextTrack, ...rest] = s.queue
-          set({ current: nextTrack, queue: rest, position: 0, duration: nextTrack.durationSec, isPlaying: true, mode: 'track', syncToken: s.syncToken + 1, sinceAd: s.sinceAd + 1 })
+          set({
+            current: nextTrack,
+            queue: rest,
+            position: 0,
+            duration: nextTrack.durationSec,
+            isPlaying: true,
+            mode: 'track',
+            syncToken: s.syncToken + 1,
+            sinceAd: s.sinceAd + 1,
+          })
           record(nextTrack)
           return
         }
@@ -131,25 +148,57 @@ export const usePlayer = create<PlayerState>()(
             cursor = 0
             if (s.shuffle) order = shuffledOrder(s.tracks.length, Math.floor(Math.random() * s.tracks.length))
           } else {
-            // Bağlamın sonu: başa sar ve dur.
             const first = s.tracks[order[0]] ?? s.current
-            set({ isPlaying: false, position: 0, cursor: 0, current: first, duration: first?.durationSec ?? 0, syncToken: s.syncToken + 1 })
+            set({
+              isPlaying: false,
+              position: 0,
+              cursor: 0,
+              current: first,
+              duration: first?.durationSec ?? 0,
+              syncToken: s.syncToken + 1,
+            })
             return
           }
         }
         const track = s.tracks[order[cursor]]
-        set({ current: track, order, cursor, position: 0, duration: track.durationSec, isPlaying: true, mode: 'track', syncToken: s.syncToken + 1, sinceAd: s.sinceAd + 1 })
+        if (!track) {
+          set({ isPlaying: false, position: 0, syncToken: s.syncToken + 1 })
+          return
+        }
+        set({
+          current: track,
+          order,
+          cursor,
+          position: 0,
+          duration: track.durationSec,
+          isPlaying: true,
+          mode: 'track',
+          syncToken: s.syncToken + 1,
+          sinceAd: s.sinceAd + 1,
+        })
         record(track)
       }
 
       let adLoading = false
-      const startAd = async () => {
+      const startAdOrAdvance = async (auto: boolean) => {
         if (adLoading) return
         adLoading = true
         try {
-          const ad = await api.getNextAd()
+          const ad = await api.getNextAd().catch(() => null)
+          if (!ad) {
+            advance(auto)
+            return
+          }
           const s = get()
-          set({ mode: 'ad', ad, position: 0, duration: ad.durationSec, isPlaying: true, sinceAd: 0, syncToken: s.syncToken + 1 })
+          set({
+            mode: 'ad',
+            ad,
+            position: 0,
+            duration: ad.durationSec,
+            isPlaying: true,
+            sinceAd: 0,
+            syncToken: s.syncToken + 1,
+          })
         } finally {
           adLoading = false
         }
@@ -162,8 +211,8 @@ export const usePlayer = create<PlayerState>()(
           advance(false)
           return
         }
-        if (s.adsEnabled && s.mode === 'track' && s.sinceAd >= ADS_EVERY && !(auto && s.repeat === 'one')) {
-          void startAd()
+        if (s.adsEnabled && s.mode === 'track' && s.context?.kind !== 'jam' && s.sinceAd >= ADS_EVERY && !(auto && s.repeat === 'one')) {
+          void startAdOrAdvance(auto)
           return
         }
         advance(auto)
@@ -174,38 +223,40 @@ export const usePlayer = create<PlayerState>()(
         const s = get()
         if (s.mode !== 'radio' || !s.station || radioLoading) return
         radioLoading = true
-        const np = await api.getNowPlaying(s.station.id).finally(() => {
+        try {
+          const np = await api.getNowPlaying(s.station.id)
+          const now = get()
+          if (now.mode !== 'radio' || now.station?.id !== np.stationId) return
+          const changed = now.nowPlaying?.track?.id !== np.track?.id || now.nowPlaying?.streamUrl !== np.streamUrl
+          set({
+            nowPlaying: np,
+            current: np.track,
+            duration: np.track?.durationSec ?? 0,
+            position: np.track ? Math.max(0, (Date.now() - np.startedAt) / 1000) : 0,
+            ...(changed ? { syncToken: now.syncToken + 1 } : {}),
+          })
+        } finally {
           radioLoading = false
-        })
-        const now = get()
-        if (now.mode !== 'radio' || now.station?.id !== np.stationId) return
-        const changed = now.nowPlaying?.track.id !== np.track.id
-        set({
-          nowPlaying: np,
-          current: np.track,
-          duration: np.track.durationSec,
-          position: (Date.now() - np.startedAt) / 1000,
-          ...(changed ? { syncToken: now.syncToken + 1 } : {}),
-        })
+        }
       }
 
       return {
         ...IDLE,
-        volume: 0.7,
+        volume: 0.75,
         muted: false,
         shuffle: false,
         repeat: 'off',
         eq: 'flat',
-        adsEnabled: true,
+        customGains: [0, 0, 0, 0, 0],
+        adsEnabled: false,
 
         playContext(context, tracks, startIndex = 0, opts) {
           engine.unlock()
-          const playable = tracks.filter((t) => t.playable)
+          const playable = tracks.filter((t) => t.playable && t.audioUrl)
           if (playable.length === 0) return
           const wanted = tracks[startIndex]
           let start = Math.max(0, playable.findIndex((t) => t.id === wanted?.id))
           const shuffle = opts?.shuffle ?? get().shuffle
-          // "Karıştırarak çal" düğmesi rastgele bir şarkıdan başlar.
           if (opts?.shuffle) start = Math.floor(Math.random() * playable.length)
           const order = shuffle ? shuffledOrder(playable.length, start) : identity(playable.length)
           const cursor = shuffle ? 0 : start
@@ -235,7 +286,16 @@ export const usePlayer = create<PlayerState>()(
 
         async playStation(station) {
           engine.unlock()
-          set({ mode: 'radio', station, ad: null, context: null, current: null, isPlaying: true, nowPlaying: null, syncToken: get().syncToken + 1 })
+          set({
+            mode: 'radio',
+            station,
+            ad: null,
+            context: null,
+            current: null,
+            isPlaying: true,
+            nowPlaying: null,
+            syncToken: get().syncToken + 1,
+          })
           api.recordPlay({ context: { kind: 'station', id: station.id } }).catch(() => {})
           await refreshRadio()
         },
@@ -272,11 +332,13 @@ export const usePlayer = create<PlayerState>()(
           const s = get()
           if (s.mode === 'ad' || s.mode === 'radio' || !s.current) return
           if (s.position > 3 || s.cursor <= 0) {
+            engine.seek(0)
             set({ position: 0, syncToken: s.syncToken + 1 })
             return
           }
           const cursor = s.cursor - 1
           const track = s.tracks[s.order[cursor]]
+          if (!track) return
           set({ cursor, current: track, position: 0, duration: track.durationSec, isPlaying: true, syncToken: s.syncToken + 1 })
           record(track)
         },
@@ -284,7 +346,9 @@ export const usePlayer = create<PlayerState>()(
         seek(seconds) {
           const s = get()
           if (s.mode !== 'track' || !s.current) return
-          set({ position: Math.max(0, Math.min(seconds, s.duration - 0.5)), syncToken: s.syncToken + 1 })
+          const clamped = Math.max(0, Math.min(seconds, Math.max(0, s.duration - 0.25)))
+          engine.seek(clamped)
+          set({ position: clamped })
         },
 
         setVolume(volume) {
@@ -313,7 +377,7 @@ export const usePlayer = create<PlayerState>()(
         },
 
         addToQueue(tracks) {
-          const playable = tracks.filter((t) => t.playable)
+          const playable = tracks.filter((t) => t.playable && t.audioUrl)
           set({ queue: [...get().queue, ...playable] })
           return playable.length
         },
@@ -331,7 +395,15 @@ export const usePlayer = create<PlayerState>()(
           const s = get()
           const track = s.queue[index]
           if (!track) return
-          set({ current: track, queue: s.queue.slice(index + 1), mode: 'track', position: 0, duration: track.durationSec, isPlaying: true, syncToken: s.syncToken + 1 })
+          set({
+            current: track,
+            queue: s.queue.slice(index + 1),
+            mode: 'track',
+            position: 0,
+            duration: track.durationSec,
+            isPlaying: true,
+            syncToken: s.syncToken + 1,
+          })
           record(track)
         },
 
@@ -340,33 +412,101 @@ export const usePlayer = create<PlayerState>()(
           const s = get()
           const track = s.tracks[s.order[orderPos]]
           if (!track) return
-          set({ cursor: orderPos, current: track, mode: 'track', position: 0, duration: track.durationSec, isPlaying: true, syncToken: s.syncToken + 1 })
+          set({
+            cursor: orderPos,
+            current: track,
+            mode: 'track',
+            position: 0,
+            duration: track.durationSec,
+            isPlaying: true,
+            syncToken: s.syncToken + 1,
+          })
           record(track)
         },
 
         setEq(eq) {
-          set({ eq })
+          if (eq !== 'custom') {
+            set({ eq, customGains: [...EQ_PRESETS[eq].gains] as EqGains })
+          } else {
+            set({ eq })
+          }
+        },
+
+        setCustomBand(bandIndex, gainDb) {
+          const s = get()
+          const base: EqGains = s.eq === 'custom' ? [...s.customGains] : [...(EQ_PRESETS[s.eq]?.gains ?? [0, 0, 0, 0, 0])]
+          base[bandIndex] = Math.max(-12, Math.min(12, gainDb))
+          set({ eq: 'custom', customGains: base })
         },
 
         setAdsEnabled(adsEnabled) {
           if (get().adsEnabled !== adsEnabled) set({ adsEnabled })
         },
 
-        tick(dt) {
+        onAudioTimeUpdate(positionSec, durationSec) {
           const s = get()
-          if (!s.isPlaying) return
+          if (s.mode === 'track' || s.mode === 'ad') {
+            set({
+              position: positionSec,
+              ...(durationSec > 0 && Math.abs(durationSec - s.duration) > 1 ? { duration: Math.round(durationSec) } : {}),
+            })
+          }
+        },
+
+        onAudioEnded() {
+          const s = get()
           if (s.mode === 'radio') {
-            if (!s.nowPlaying) return
-            if (Date.now() >= s.nowPlaying.endsAt) void refreshRadio()
-            else set({ position: (Date.now() - s.nowPlaying.startedAt) / 1000 })
+            void refreshRadio()
             return
           }
-          if (s.mode !== 'track' && s.mode !== 'ad') return
-          const position = s.position + dt
-          if (position >= s.duration) {
-            set({ position: s.duration })
-            finish(true)
-          } else set({ position })
+          finish(true)
+        },
+
+        applyExternalSync({ track, positionSec, isPlaying, queue, context }) {
+          const s = get()
+          if (!track) {
+            engine.pause()
+            set({ current: null, isPlaying: false, position: 0, duration: 0, ...(queue ? { queue } : {}), ...(context !== undefined ? { context } : {}) })
+            return
+          }
+          const trackChanged = s.current?.id !== track.id || s.mode !== 'track'
+          const playChanged = s.isPlaying !== isPlaying
+          const drift = Math.abs(s.position - positionSec)
+
+          if (trackChanged || playChanged) {
+            set({
+              mode: 'track',
+              station: null,
+              ad: null,
+              current: track,
+              tracks: [track],
+              order: [0],
+              cursor: 0,
+              position: positionSec,
+              duration: track.durationSec,
+              isPlaying,
+              ...(queue ? { queue } : {}),
+              ...(context !== undefined ? { context } : {}),
+              syncToken: s.syncToken + 1,
+            })
+          } else {
+            if (drift > 1.8) {
+              engine.seek(positionSec)
+              set({ position: positionSec, ...(queue ? { queue } : {}) })
+            } else if (queue) {
+              set({ queue })
+            }
+          }
+        },
+
+        tickRadio() {
+          const s = get()
+          if (s.mode !== 'radio' || !s.isPlaying || !s.nowPlaying) return
+          if (s.nowPlaying.track && Date.now() >= s.nowPlaying.endsAt) {
+            void refreshRadio()
+          } else if (s.nowPlaying.track) {
+            set({ position: Math.max(0, (Date.now() - s.nowPlaying.startedAt) / 1000) })
+          }
         },
 
         reset() {
@@ -377,13 +517,14 @@ export const usePlayer = create<PlayerState>()(
     },
     {
       name: `${STORAGE_PREFIX}:player`,
-      version: 1,
+      version: 2,
       partialize: (s) => ({
         volume: s.volume,
         muted: s.muted,
         shuffle: s.shuffle,
         repeat: s.repeat,
         eq: s.eq,
+        customGains: s.customGains,
         current: s.mode === 'track' ? s.current : null,
         context: s.mode === 'track' ? s.context : null,
         tracks: s.mode === 'track' ? s.tracks : [],
@@ -393,7 +534,6 @@ export const usePlayer = create<PlayerState>()(
         position: s.mode === 'track' ? s.position : 0,
         duration: s.mode === 'track' ? s.duration : 0,
       }),
-      // Sayfa yenilenince son şarkı duraklatılmış olarak geri gelir.
       merge: (persisted, current) => ({ ...current, ...(persisted as Partial<PlayerData>), mode: 'idle', isPlaying: false }),
     },
   ),

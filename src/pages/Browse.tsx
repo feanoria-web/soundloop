@@ -68,16 +68,20 @@ export function LabelPage() {
           {data.label.city} · {data.label.founded} yılından beri
         </p>
       </div>
-      <Shelf title="Yayınlar">
-        {data.releases.map((r) => (
-          <ReleaseCard key={r.id} release={r} subtitle={`${r.artist.name}, ${TYPE_LABEL[r.type]}`} />
-        ))}
-      </Shelf>
-      <Shelf title="Kadro">
-        {data.artists.map((a) => (
-          <ArtistCard key={a.id} artist={a} />
-        ))}
-      </Shelf>
+      {data.releases.length > 0 && (
+        <Shelf title="Yayınlar">
+          {data.releases.map((r) => (
+            <ReleaseCard key={r.id} release={r} subtitle={`${r.artist.name}, ${TYPE_LABEL[r.type]}`} />
+          ))}
+        </Shelf>
+      )}
+      {data.artists.length > 0 && (
+        <Shelf title="Kadro">
+          {data.artists.map((a) => (
+            <ArtistCard key={a.id} artist={a} />
+          ))}
+        </Shelf>
+      )}
     </Hero>
   )
 }

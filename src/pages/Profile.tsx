@@ -22,7 +22,7 @@ export function ProfilePage() {
   return (
     <Hero palette={c.palette}>
       <div className="flex flex-col gap-6 px-5 pt-24 pb-6 md:px-8 md:pt-28 @2xl:flex-row @2xl:items-end">
-        <Avatar name={c.name} palette={c.palette} seed={c.id} className="w-44 shrink-0 shadow-[var(--sl-shadow-art)] md:w-52" />
+        <Avatar name={c.name} palette={c.palette} seed={c.id} imageUrl={c.avatarUrl} className="w-44 shrink-0 shadow-[var(--sl-shadow-art)] md:w-52" />
         <div className="min-w-0">
           <p className="mb-2 flex items-center gap-2 text-[12.5px] font-semibold text-brand">
             Profil {c.isPremium && <PremiumBadge />}

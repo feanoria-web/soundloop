@@ -45,7 +45,7 @@ export function ReleasePage() {
             className="mt-4"
             items={[
               <Link key="a" to={`/sanatci/${release.artist.id}`} className="inline-flex items-center gap-2 font-semibold text-paper hover:underline">
-                <Avatar name={release.artist.name} palette={release.artist.palette} seed={release.artist.id} className="h-6 w-6" />
+                <Avatar name={release.artist.name} palette={release.artist.palette} seed={release.artist.id} imageUrl={release.artist.avatarUrl} className="h-6 w-6" />
                 {release.artist.name}
               </Link>,
               fmtYear(release.releaseDate),

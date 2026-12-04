@@ -1,7 +1,7 @@
 /** Ana sayfa: Soundloop vitrin kartı, son dinlenenler, yeni çıkanlar, listeler ve türler. */
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { BellRing, Check, ChevronLeft, ChevronRight, Heart } from 'lucide-react'
+import { BellRing, Check, ChevronLeft, ChevronRight, Disc3, Heart, Mic2, Radio, Shield, Users } from 'lucide-react'
 import type { FeaturedItem, RecentItem, ReleaseDTO, TrackDTO } from '../api/types'
 import { useContextPlaying, usePlayActions, usePresave, useSaveRelease } from '../hooks/actions'
 import { useHome, useLibrary, useMe } from '../hooks/queries'
@@ -15,7 +15,8 @@ import { ShelfSkeleton, useDocumentTitle } from '../ui/page'
 
 function Billboard({ items }: { items: FeaturedItem[] }) {
   const [index, setIndex] = useState(0)
-  const item = items[index]
+  const safeIndex = index % items.length
+  const item = items[safeIndex]
   const { playRelease } = usePlayActions()
   const state = useContextPlaying('release', item.release.id)
   const toggle = usePlayer((s) => s.toggle)
@@ -71,18 +72,92 @@ function Billboard({ items }: { items: FeaturedItem[] }) {
       </div>
       {items.length > 1 && (
         <div className="absolute top-4 right-4 flex items-center gap-1 rounded-full border border-white/12 bg-black/40 p-1 text-white backdrop-blur-xl @3xl:top-auto @3xl:right-6 @3xl:bottom-5">
-          <IconButton label="Önceki öne çıkan" size="sm" className="text-white/85 hover:bg-white/12 hover:text-white" onClick={() => setIndex((index + items.length - 1) % items.length)}>
+          <IconButton label="Önceki öne çıkan" size="sm" className="text-white/85 hover:bg-white/12 hover:text-white" onClick={() => setIndex((safeIndex + items.length - 1) % items.length)}>
             <ChevronLeft className="h-4.5 w-4.5" />
           </IconButton>
           <span className="px-1.5 text-[12.5px] font-semibold tabular-nums">
-            {index + 1}/{items.length}
+            {safeIndex + 1}/{items.length}
           </span>
-          <IconButton label="Sonraki öne çıkan" size="sm" className="text-white/85 hover:bg-white/12 hover:text-white" onClick={() => setIndex((index + 1) % items.length)}>
+          <IconButton label="Sonraki öne çıkan" size="sm" className="text-white/85 hover:bg-white/12 hover:text-white" onClick={() => setIndex((safeIndex + 1) % items.length)}>
             <ChevronRight className="h-4.5 w-4.5" />
           </IconButton>
         </div>
       )}
     </section>
+  )
+}
+
+function ZeroCatalogWelcome({ isAdmin }: { isAdmin: boolean }) {
+  return (
+    <div className="mx-4 mt-2 space-y-5 md:mx-7">
+      <section className="relative isolate overflow-hidden rounded-[26px] border border-white/10 bg-[#0b0d11] p-6 text-white shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)] @2xl:p-9">
+        <div
+          className="pointer-events-none absolute inset-0 -z-10"
+          style={{
+            background:
+              'radial-gradient(65% 95% at 85% 0%, rgba(34,197,94,0.26), transparent 68%), radial-gradient(50% 80% at 10% 100%, rgba(14,165,233,0.14), transparent 70%)',
+          }}
+        />
+        <span className="inline-flex h-7 items-center gap-2 rounded-full border border-brand/30 bg-brand/12 px-3 text-[12px] font-semibold text-[#4ade80]">
+          <Disc3 className="h-3.5 w-3.5" /> Sıfırdan Canlı Katalog
+        </span>
+        <h2 className="mt-3.5 max-w-[24ch] font-display text-[26px] leading-[1.06] font-medium tracking-[-0.025em] text-white @xl:text-[34px] @3xl:text-[42px]">
+          Soundloop yayına hazır — ilk müziği yükle.
+        </h2>
+        <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-white/72">
+          Veritabanı sahte veya gösterimlik içerik olmadan %100 temiz başlatıldı. Sanatçı Stüdyosundan gerçek ses dosyalarını, kapak görsellerini ve senkron LRC sözlerini yükleyebilir; Yönetim Panelinden türleri, FM radyoları ve vitrini kurabilirsin.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Link to="/sanatci-paneli">
+            <Button variant="primary" size="lg" icon={<Mic2 className="h-4.5 w-4.5" />}>
+              Sanatçı Stüdyosuna Git
+            </Button>
+          </Link>
+          {isAdmin && (
+            <Link to="/yonetim">
+              <Button variant="secondary" size="lg" className="border-white/15 bg-white/10 text-white hover:bg-white/18" icon={<Shield className="h-4.5 w-4.5" />}>
+                Yönetim Panelini Aç
+              </Button>
+            </Link>
+          )}
+          <Link to="/jam">
+            <Button variant="ghost" size="lg" className="text-white/85 hover:bg-white/10 hover:text-white" icon={<Users className="h-4.5 w-4.5" />}>
+              Jam Odası Kur
+            </Button>
+          </Link>
+        </div>
+      </section>
+
+      <div className="grid gap-4 @2xl:grid-cols-3">
+        <div className="sl-surface-card rounded-[22px] p-5">
+          <div className="grid h-10 w-10 place-items-center rounded-[12px] bg-brand/12 text-brand">
+            <Shield className="h-5 w-5" />
+          </div>
+          <h3 className="mt-3.5 font-display text-[17px] leading-tight font-medium tracking-[-0.02em]">1. Türleri ve Planları Kur</h3>
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-fog">
+            Yönetim panelinden müzik türlerini, plak şirketlerini ve abonelik planlarını tek tıkla ya da özel ayarlarla oluştur.
+          </p>
+        </div>
+        <div className="sl-surface-card rounded-[22px] p-5">
+          <div className="grid h-10 w-10 place-items-center rounded-[12px] bg-brand/12 text-brand">
+            <Mic2 className="h-5 w-5" />
+          </div>
+          <h3 className="mt-3.5 font-display text-[17px] leading-tight font-medium tracking-[-0.02em]">2. İlk Albümü Yükle</h3>
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-fog">
+            MP3, WAV, FLAC veya OGG dosyalarını yükle; canlı LRC senkronlayıcıyla şarkı sözlerini saniyesine göre eşleştir.
+          </p>
+        </div>
+        <div className="sl-surface-card rounded-[22px] p-5">
+          <div className="grid h-10 w-10 place-items-center rounded-[12px] bg-brand/12 text-brand">
+            <Radio className="h-5 w-5" />
+          </div>
+          <h3 className="mt-3.5 font-display text-[17px] leading-tight font-medium tracking-[-0.02em]">3. FM Radyo & Canlı Jam</h3>
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-fog">
+            İstasyon frekanslarını yayına al, vitrin kartlarını seç ve arkadaşlarınla <code className="text-paper">SLP-XXXX</code> kodlu Jam odalarında buluş.
+          </p>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -120,9 +195,9 @@ function RecentTile({ item }: { item: RecentItem }) {
     ) : item.kind === 'playlist' ? (
       <PlaylistCover playlist={item.playlist} className="h-full w-full rounded-[10px]" />
     ) : item.kind === 'artist' ? (
-      <Avatar name={item.artist.name} palette={item.artist.palette} seed={item.artist.id} square className="h-full w-full rounded-[10px]" />
+      <Avatar name={item.artist.name} palette={item.artist.palette} seed={item.artist.id} imageUrl={item.artist.avatarUrl} square className="h-full w-full rounded-[10px]" />
     ) : item.kind === 'station' ? (
-      <Cover spec={{ pattern: 'dial', palette: item.station.palette, seed: item.station.id, text: item.station.frequency }} className="h-full w-full rounded-[10px]" />
+      <Cover spec={{ pattern: 'dial', palette: item.station.palette, seed: item.station.id, text: item.station.frequency, imageUrl: item.station.coverUrl }} className="h-full w-full rounded-[10px]" />
     ) : (
       <span className="grid h-full w-full place-items-center rounded-[10px] bg-linear-to-br from-[#22c55e] via-[#16a34a] to-[#0d5c38]">
         <Heart className="h-5.5 w-5.5 text-[#03140a]" fill="currentColor" strokeWidth={0} />
@@ -240,6 +315,16 @@ export function HomePage() {
   const first = me?.character.name.split(' ')[0]
   useDocumentTitle('Ana sayfa')
 
+  const isCatalogEmpty =
+    !!data &&
+    data.featured.length === 0 &&
+    data.newReleases.length === 0 &&
+    data.upcoming.length === 0 &&
+    data.chart.length === 0 &&
+    data.popularArtists.length === 0 &&
+    data.editorial.length === 0 &&
+    data.stations.length === 0
+
   return (
     <div className="pt-[72px]">
       <div className="px-5 pt-3 pb-4 md:px-8">
@@ -257,7 +342,11 @@ export function HomePage() {
         </>
       ) : (
         <>
-          <Billboard items={data.featured} />
+          {data.featured.length > 0 ? (
+            <Billboard items={data.featured} />
+          ) : (
+            isCatalogEmpty && <ZeroCatalogWelcome isAdmin={me?.isAdmin ?? false} />
+          )}
 
           {data.recent.length > 0 && (
             <section className="mt-9 px-5 md:px-8">
@@ -281,44 +370,56 @@ export function HomePage() {
             </section>
           )}
 
-          <Shelf title="Yeni çıkanlar" subtitle="Son haftalarda yayımlanan albüm, EP ve single'lar">
-            {data.newReleases.map((r) => (
-              <ReleaseCard key={r.id} release={r} subtitle={`${r.artist.name}, ${TYPE_LABEL[r.type]}`} />
-            ))}
-          </Shelf>
-
-          <section className="mt-11 px-5 md:px-8">
-            <h2 className="font-display text-[22px] leading-[1.1] font-medium tracking-[-0.025em] md:text-[25px]">Bu hafta en çok dinlenenler</h2>
-            <p className="mt-1 mb-3.5 text-[13.5px] text-fog">Toplam dinlenmeye göre ilk on şarkı</p>
-            <ChartList tracks={data.chart} />
-          </section>
-
-          <Shelf title="Popüler sanatçılar">
-            {data.popularArtists.map((a) => (
-              <ArtistCard key={a.id} artist={a} />
-            ))}
-          </Shelf>
-
-          <Shelf title="Editörden listeler">
-            {data.editorial.map((p) => (
-              <PlaylistCard key={p.id} playlist={p} />
-            ))}
-          </Shelf>
-
-          <Shelf title="Şu an yayında" href="/radyo" subtitle="Los Santos radyoları, canlı">
-            {data.stations.map((s) => (
-              <StationCard key={s.id} station={s} />
-            ))}
-          </Shelf>
-
-          <section className="mt-11 px-5 md:px-8">
-            <h2 className="mb-4 font-display text-[22px] leading-[1.1] font-medium tracking-[-0.025em] md:text-[25px]">Türler</h2>
-            <div className="grid grid-cols-2 gap-3.5 @xl:grid-cols-3 @4xl:grid-cols-4 @6xl:grid-cols-6">
-              {data.genres.map((g) => (
-                <GenreTile key={g.id} genre={g} />
+          {data.newReleases.length > 0 && (
+            <Shelf title="Yeni çıkanlar" subtitle="Son haftalarda yayımlanan albüm, EP ve single'lar">
+              {data.newReleases.map((r) => (
+                <ReleaseCard key={r.id} release={r} subtitle={`${r.artist.name}, ${TYPE_LABEL[r.type]}`} />
               ))}
-            </div>
-          </section>
+            </Shelf>
+          )}
+
+          {data.chart.length > 0 && (
+            <section className="mt-11 px-5 md:px-8">
+              <h2 className="font-display text-[22px] leading-[1.1] font-medium tracking-[-0.025em] md:text-[25px]">Bu hafta en çok dinlenenler</h2>
+              <p className="mt-1 mb-3.5 text-[13.5px] text-fog">Toplam dinlenmeye göre ilk on şarkı</p>
+              <ChartList tracks={data.chart} />
+            </section>
+          )}
+
+          {data.popularArtists.length > 0 && (
+            <Shelf title="Popüler sanatçılar">
+              {data.popularArtists.map((a) => (
+                <ArtistCard key={a.id} artist={a} />
+              ))}
+            </Shelf>
+          )}
+
+          {data.editorial.length > 0 && (
+            <Shelf title="Editörden listeler">
+              {data.editorial.map((p) => (
+                <PlaylistCard key={p.id} playlist={p} />
+              ))}
+            </Shelf>
+          )}
+
+          {data.stations.length > 0 && (
+            <Shelf title="Şu an yayında" href="/radyo" subtitle="Los Santos radyoları, canlı">
+              {data.stations.map((s) => (
+                <StationCard key={s.id} station={s} />
+              ))}
+            </Shelf>
+          )}
+
+          {data.genres.length > 0 && (
+            <section className="mt-11 px-5 md:px-8">
+              <h2 className="mb-4 font-display text-[22px] leading-[1.1] font-medium tracking-[-0.025em] md:text-[25px]">Türler</h2>
+              <div className="grid grid-cols-2 gap-3.5 @xl:grid-cols-3 @4xl:grid-cols-4 @6xl:grid-cols-6">
+                {data.genres.map((g) => (
+                  <GenreTile key={g.id} genre={g} />
+                ))}
+              </div>
+            </section>
+          )}
         </>
       )}
     </div>

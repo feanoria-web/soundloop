@@ -36,7 +36,7 @@ export function ArtistPage() {
   return (
     <div>
       <div className="relative h-[320px] md:h-[380px]">
-        <Banner palette={artist.palette} seed={artist.id} />
+        <Banner palette={artist.palette} seed={artist.id} imageUrl={artist.bannerUrl} />
         <div className="absolute inset-0 bg-linear-to-b from-black/10 via-black/35 to-black/75" />
         <div className="absolute inset-x-0 bottom-0 h-24 bg-linear-to-b from-transparent to-deck" />
         <div className="absolute inset-x-0 bottom-0 px-5 pb-6 text-white md:px-8">
@@ -52,10 +52,14 @@ export function ArtistPage() {
       </div>
 
       <div className="flex items-center gap-3 px-5 py-5 md:px-8">
-        <PlayButton playing={state === 'playing'} onClick={() => (state ? toggle() : playContext(context, data.popular))} label={`${artist.name} çal`} />
-        <IconButton label="Karıştırarak çal" size="lg" onClick={() => playContext(context, data.popular, 0, { shuffle: true })}>
-          <Shuffle className="h-5.5 w-5.5" />
-        </IconButton>
+        {data.popular.length > 0 && (
+          <>
+            <PlayButton playing={state === 'playing'} onClick={() => (state ? toggle() : playContext(context, data.popular))} label={`${artist.name} çal`} />
+            <IconButton label="Karıştırarak çal" size="lg" onClick={() => playContext(context, data.popular, 0, { shuffle: true })}>
+              <Shuffle className="h-5.5 w-5.5" />
+            </IconButton>
+          </>
+        )}
         <Button
           variant="secondary"
           icon={data.isFollowing ? <Check className="h-4 w-4" /> : undefined}
@@ -135,7 +139,7 @@ export function ArtistPage() {
       <section className="mt-11 px-5 md:px-8">
         <SectionTitle>Hakkında</SectionTitle>
         <div className="sl-surface-card grid gap-6 overflow-hidden rounded-[24px] p-5 md:grid-cols-[200px_minmax(0,1fr)] md:p-7">
-          <Avatar name={artist.name} palette={artist.palette} seed={artist.id} className="w-36 shadow-[var(--sl-shadow-art)] md:w-full" />
+          <Avatar name={artist.name} palette={artist.palette} seed={artist.id} imageUrl={artist.avatarUrl} className="w-36 shadow-[var(--sl-shadow-art)] md:w-full" />
           <div className="min-w-0">
             <p className="max-w-[60ch] text-[15.5px] leading-relaxed text-paper/90">{artist.bio}</p>
             <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-5 text-[13.5px] sm:grid-cols-4">

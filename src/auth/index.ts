@@ -1,10 +1,6 @@
-import { mockAuth } from './mockAuth'
+import { httpAuth } from './httpAuth'
 import type { AuthProvider } from './types'
 
-/**
- * Uygulamanın kullandığı tek kimlik sağlayıcı. GTA World OAuth hazır olunca
- * burada gerçek sağlayıcıya geçilecek; arayüzün geri kalanı değişmeyecek.
- */
-export const auth: AuthProvider = mockAuth
+export const auth: AuthProvider = httpAuth
 
-export type { AuthProvider, Session, CharacterSummary, Account } from './types'
+export type { AuthProvider, Session, CharacterSummary, CharacterInput, Account, AuthStatus } from './types'

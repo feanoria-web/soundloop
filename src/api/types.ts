@@ -1,12 +1,5 @@
 /**
  * Alan modeli ve API sözleşmesi.
- *
- * Arayüz veriye yalnızca `Api` arayüzü üzerinden ulaşır. Şu an `mock/mockApi.ts`
- * uygulanıyor; gerçek arka uç hazır olunca `http/httpApi.ts` aynı arayüzü
- * uygulayacak ve `api/index.ts`te tek satırla geçiş yapılacak.
- *
- * "...DTO" tipleri, arayüzün ihtiyaç duyduğu ilişkileri (sanatçı adı, kapak vb.)
- * hazır taşıyan, sunucudan dönmesi beklenen şekillerdir.
  */
 
 export type ID = string
@@ -31,11 +24,8 @@ export type CoverPattern =
 export interface CoverSpec {
   palette: Palette
   pattern: CoverPattern
-  /** Desen varyasyonu için tohum. */
   seed: string
-  /** Kapak üstüne basılan yazı (isteğe bağlı). */
   text?: string
-  /** Yüklenmiş görsel (sanatçı yüklemesi). Varsa üretilen kapak yerine bu gösterilir. */
   imageUrl?: string
 }
 
@@ -52,17 +42,17 @@ export interface Label {
   city: string
   founded: number
   blurb: string
+  logoUrl?: string
 }
 
 export interface ArtistRef {
   id: ID
   name: string
   palette: Palette
+  avatarUrl?: string
 }
 
 export type ReleaseType = 'album' | 'ep' | 'single'
-
-/** published: yayında · scheduled: tarihi gelecekte (presave) · review: admin onayı bekliyor */
 export type ReleaseStatus = 'published' | 'scheduled' | 'review' | 'rejected'
 
 export interface ReleaseRef {
@@ -84,9 +74,9 @@ export interface Artist {
   monthlyListeners: number
   followers: number
   palette: Palette
-  /** Grup üyeleri ya da sanatçının karakter adı. */
+  avatarUrl?: string
+  bannerUrl?: string
   members: string[]
-  /** Sanatçı profilini yöneten karakter. */
   ownerCharacterId: ID | null
   since: number
 }
@@ -104,6 +94,7 @@ export interface Track {
   featuredArtistIds: ID[]
   trackNumber: number
   durationSec: number
+  audioUrl: string
   plays: number
   explicit: boolean
   genreId: ID
@@ -114,7 +105,6 @@ export interface TrackDTO extends Track {
   artists: ArtistRef[]
   featured: ArtistRef[]
   release: ReleaseRef
-  /** Yayın tarihi gelmemişse çalınamaz. */
   playable: boolean
 }
 
@@ -143,6 +133,7 @@ export interface Release {
   trackIds: ID[]
   status: ReleaseStatus
   description?: string
+  rejectReason?: string
 }
 
 export interface ReleaseDTO extends Release {
@@ -179,7 +170,6 @@ export interface Playlist {
   isPublic: boolean
   editorial: boolean
   trackIds: ID[]
-  /** null → ilk şarkıların kapaklarından mozaik. */
   cover: CoverSpec | null
   followers: number
   createdAt: string
@@ -200,10 +190,10 @@ export interface PlaylistDetail {
 }
 
 export interface StationSlot {
-  start: string // "08:00"
-  end: string // "11:00"
+  start: string
+  end: string
   show: string
-  host: string | null // null → AutoDJ
+  host: string | null
 }
 
 export interface Station {
@@ -213,6 +203,8 @@ export interface Station {
   tagline: string
   genreIds: ID[]
   palette: Palette
+  coverUrl?: string
+  streamUrl?: string
   baseListeners: number
   rotation: ID[]
   schedule: StationSlot[]
@@ -222,19 +214,19 @@ export interface StationDTO extends Station {
   genres: Genre[]
 }
 
-/** AzuraCast'in "now playing" yanıtına benzer şekil. */
 export interface NowPlaying {
   stationId: ID
-  track: TrackDTO
+  streamUrl?: string | null
+  track: TrackDTO | null
   startedAt: number
   endsAt: number
-  next: TrackDTO
+  next: TrackDTO | null
   listeners: number
   slot: StationSlot
   isLive: boolean
 }
 
-export type PlanId = 'free' | 'premium' | 'student'
+export type PlanId = string
 
 export interface Plan {
   id: PlanId
@@ -244,13 +236,15 @@ export interface Plan {
   playlistLimit: number
   ads: boolean
   eq: boolean
+  badge?: boolean
+  isDefault?: boolean
   highlights: string[]
   requirement?: string
 }
 
 export interface PlanCompareRow {
   label: string
-  values: Record<PlanId, string | boolean>
+  values: Record<string, string | boolean>
 }
 
 export interface PlansInfo {
@@ -263,6 +257,7 @@ export interface CharacterPublic {
   name: string
   district: string
   bio: string
+  avatarUrl?: string
   palette: Palette
   followers: number
   following: number
@@ -273,17 +268,19 @@ export interface CharacterPublic {
 export type ApplicationStatus = 'pending' | 'approved' | 'rejected'
 
 export interface ArtistApplication {
+  id?: ID
   stageName: string
   genreId: ID
   district: string
   bio: string
   labelId: ID | null
   sampleUrl: string
+  avatarUrl?: string
   status: ApplicationStatus
+  adminNote?: string
   submittedAt: string
 }
 
-/** Oturumdaki karakterin özel görünümü. */
 export interface Me {
   character: CharacterPublic
   plan: Plan
@@ -292,6 +289,7 @@ export interface Me {
   playlistLimit: number
   canCreatePlaylist: boolean
   artistId: ID | null
+  isAdmin: boolean
   application: ArtistApplication | null
 }
 
@@ -357,7 +355,12 @@ export interface ProfileDetail {
 
 export interface SearchResults {
   query: string
-  top: { kind: 'track'; track: TrackDTO } | { kind: 'artist'; artist: ArtistDTO } | { kind: 'release'; release: ReleaseDTO } | { kind: 'playlist'; playlist: PlaylistDTO } | null
+  top:
+    | { kind: 'track'; track: TrackDTO }
+    | { kind: 'artist'; artist: ArtistDTO }
+    | { kind: 'release'; release: ReleaseDTO }
+    | { kind: 'playlist'; playlist: PlaylistDTO }
+    | null
   tracks: TrackDTO[]
   artists: ArtistDTO[]
   releases: ReleaseDTO[]
@@ -369,9 +372,7 @@ export interface StatCard {
   key: 'plays' | 'listeners' | 'followers' | 'saves'
   label: string
   value: number
-  /** Önceki 28 güne göre değişim (%). */
   delta: number
-  /** Son 28 günün günlük değerleri. */
   series: number[]
 }
 
@@ -386,34 +387,43 @@ export interface AdSpot {
   id: ID
   sponsor: string
   line: string
+  audioUrl?: string
+  coverUrl?: string
   durationSec: number
   palette: Palette
+  active?: boolean
 }
 
 export interface ArtistApplicationInput {
   stageName: string
-  genreId: ID
+  genreId: ID | null
   district: string
   bio: string
   labelId: ID | null
   sampleUrl: string
+  avatarUrl?: string | null
   rightsConfirmed: boolean
 }
 
 export interface NewTrackInput {
   title: string
   durationSec: number
+  audioUrl: string
   explicit: boolean
-  fileName: string
+  fileName?: string
+  genreId?: ID | null
+  featuredArtistIds?: ID[]
   lyricsLrc?: string
+  credits?: Credit[]
 }
 
 export interface NewReleaseInput {
   title: string
   type: ReleaseType
   releaseDate: string
-  genreId: ID
+  genreId: ID | null
   labelId: ID | null
+  description?: string
   cover: CoverSpec
   tracks: NewTrackInput[]
   rightsConfirmed: boolean
@@ -424,20 +434,148 @@ export interface PlaylistInput {
   description?: string
   isPublic?: boolean
   trackIds?: ID[]
+  coverUrl?: string | null
+}
+
+export interface UploadResult {
+  url: string
+  fileName: string
+  size: number
+}
+
+export interface PublicLandingData {
+  stats: {
+    totalPlays: number
+    totalTracks: number
+    totalArtists: number
+    totalStations: number
+    eqCount: number
+    activeJams: number
+  }
+  releases: ReleaseDTO[]
+  sampleLyrics: { track: TrackDTO; lyricsLrc: string } | null
+}
+
+export interface JamChatMessage {
+  id: ID
+  characterId: ID
+  characterName: string
+  text: string
+  sentAt: number
+}
+
+export interface JamRoomDTO {
+  code: string
+  name: string
+  hostCharacterId: ID
+  allowGuestControl: boolean
+  currentTrack: TrackDTO | null
+  positionSec: number
+  isPlaying: boolean
+  queue: TrackDTO[]
+  participants: CharacterPublic[]
+  messages: JamChatMessage[]
+  updatedAt: number
+  serverNow: number
+}
+
+export interface RemotePlaybackState {
+  track: TrackDTO | null
+  positionSec: number
+  isPlaying: boolean
+  context: unknown
+  queue: TrackDTO[]
+  shuffle: boolean
+  repeat: string
+  eq: string
+  volume: number
+  deviceName: string | null
+  updatedAt: number
+}
+
+export interface AdminOverview {
+  counts: {
+    accounts: number
+    characters: number
+    artists: number
+    releases: number
+    tracks: number
+    plays: number
+    stations: number
+    activeJams: number
+  }
+  settings: {
+    requireReleaseReview: boolean
+    startingBalance: number
+    adsEvery: number
+  }
+  applications: Array<
+    ArtistApplication & {
+      id: ID
+      characterId: ID
+      characterName: string
+    }
+  >
+  releases: Array<ReleaseDTO & { rawStatus: ReleaseStatus; tracks: TrackDTO[] }>
+  featured: Array<{ id: ID; releaseId: ID; headline: string; blurb: string; sortOrder: number; release: ReleaseDTO | null }>
+  editorialPlaylists: PlaylistDTO[]
+  genres: Genre[]
+  labels: Label[]
+  stations: StationDTO[]
+  plans: Plan[]
+  ads: AdSpot[]
+  artists: ArtistDTO[]
+  tracks: TrackDTO[]
+}
+
+export interface AdminAccountRow {
+  id: ID
+  username: string
+  email: string | null
+  gtaw_user_id: string | null
+  role: 'admin' | 'user'
+  created_at: string
+  characters: Array<{
+    id: ID
+    name: string
+    district: string
+    balance: number
+    planId: string | null
+    artistId: string | null
+  }>
 }
 
 export interface Api {
-  /** Herkese açık: giriş ekranındaki kapak duvarı için. Oturum gerektirmez. */
+  // Herkese açık
+  getPublicLanding(): Promise<PublicLandingData>
   getShowcase(): Promise<ReleaseRef[]>
 
-  // Oturum sahibi karakter
+  // Dosya yükleme (ilerleme yüzdesi destekli)
+  uploadAudio(file: File, onProgress?: (pct: number) => void): Promise<UploadResult>
+  uploadImage(file: File, onProgress?: (pct: number) => void): Promise<UploadResult>
+
+  // Oturum ve cihazlar arası senkron
   getMe(): Promise<Me>
+  getPlaybackState(): Promise<RemotePlaybackState | null>
+  savePlaybackState(input: {
+    trackId?: ID | null
+    positionSec?: number
+    isPlaying?: boolean
+    context?: unknown
+    queueIds?: ID[]
+    shuffle?: boolean
+    repeat?: string
+    eq?: string
+    volume?: number
+    deviceName?: string
+  }): Promise<void>
 
   // Katalog
   getHome(): Promise<HomeFeed>
   search(query: string): Promise<SearchResults>
   getGenres(): Promise<Genre[]>
   getGenre(id: ID): Promise<GenreDetail>
+  getArtists(): Promise<ArtistDTO[]>
   getArtist(id: ID): Promise<ArtistDetail>
   getRelease(id: ID): Promise<ReleaseDetail>
   getTrack(id: ID): Promise<TrackDetail>
@@ -472,17 +610,111 @@ export interface Api {
   getStations(): Promise<StationDTO[]>
   getNowPlaying(stationId: ID): Promise<NowPlaying>
 
-  // Abonelik (oyun içi para)
+  // Abonelik ve reklamlar
   getPlans(): Promise<PlansInfo>
   subscribe(planId: PlanId): Promise<Me>
   cancelSubscription(): Promise<Me>
-  getNextAd(): Promise<AdSpot>
+  getNextAd(): Promise<AdSpot | null>
 
-  // Sanatçı paneli
+  // Jam Oturumları
+  listJams(): Promise<JamRoomDTO[]>
+  getJam(code: string): Promise<JamRoomDTO>
+  createJam(input: {
+    name?: string
+    allowGuestControl?: boolean
+    currentTrackId?: ID | null
+    positionSec?: number
+    isPlaying?: boolean
+    queueIds?: ID[]
+  }): Promise<JamRoomDTO>
+
+  // Sanatçı Stüdyosu
   submitArtistApplication(input: ArtistApplicationInput): Promise<ArtistApplication>
   getArtistDashboard(): Promise<ArtistDashboard | null>
+  updateArtistProfile(patch: {
+    name?: string
+    bio?: string
+    district?: string
+    genreIds?: ID[]
+    labelId?: ID | null
+    members?: string[]
+    avatarUrl?: string | null
+    bannerUrl?: string | null
+    palette?: Palette
+  }): Promise<ArtistDTO>
   submitRelease(input: NewReleaseInput): Promise<ReleaseDTO>
+  updateRelease(
+    id: ID,
+    patch: {
+      title?: string
+      description?: string | null
+      releaseDate?: string
+      genreId?: ID | null
+      labelId?: ID | null
+      cover?: CoverSpec
+      tracks?: Array<{ id: ID; title?: string; explicit?: boolean; lyricsLrc?: string | null; credits?: Credit[] }>
+    },
+  ): Promise<ReleaseDTO>
+  deleteRelease(id: ID): Promise<void>
 
-  /** Yalnızca prototipte: admin onayını taklit eder. Gerçek API'de admin panelinden yapılır. */
-  devApproveApplication?(): Promise<void>
+  // Yönetim Paneli (Admin)
+  adminGetOverview(): Promise<AdminOverview>
+  adminUpdateSettings(patch: Partial<AdminOverview['settings']>): Promise<AdminOverview['settings']>
+  adminReviewApplication(id: ID, action: 'approve' | 'reject', note?: string): Promise<void>
+  adminReviewRelease(id: ID, action: 'approve' | 'reject', reason?: string): Promise<ReleaseDTO>
+  adminDeleteRelease(id: ID): Promise<void>
+  adminAddFeatured(input: { releaseId: ID; headline: string; blurb: string; sortOrder?: number }): Promise<void>
+  adminRemoveFeatured(id: ID): Promise<void>
+  adminCreateEditorialPlaylist(input: { name: string; description?: string; trackIds?: ID[]; coverUrl?: string; palette?: Palette }): Promise<PlaylistDTO>
+  adminCreateGenre(input: { name: string; blurb?: string; palette?: Palette }): Promise<Genre>
+  adminCreateStarterGenres(): Promise<Genre[]>
+  adminDeleteGenre(id: ID): Promise<void>
+  adminCreateLabel(input: { name: string; city?: string; founded?: number; blurb?: string; logoUrl?: string }): Promise<Label>
+  adminDeleteLabel(id: ID): Promise<void>
+  adminCreateStation(input: {
+    name: string
+    frequency: string
+    tagline?: string
+    genreIds?: ID[]
+    palette?: Palette
+    coverUrl?: string
+    streamUrl?: string
+    rotation?: ID[]
+    schedule?: StationSlot[]
+    baseListeners?: number
+  }): Promise<StationDTO>
+  adminUpdateStation(id: ID, patch: Partial<Station>): Promise<StationDTO>
+  adminDeleteStation(id: ID): Promise<void>
+  adminCreatePlan(input: {
+    name: string
+    priceMonthly: number
+    tagline?: string
+    playlistLimit: number
+    ads: boolean
+    eq: boolean
+    isDefault?: boolean
+    requirement?: string
+    highlights?: string[]
+  }): Promise<Plan>
+  adminCreateStarterPlans(): Promise<Plan[]>
+  adminDeletePlan(id: ID): Promise<void>
+  adminCreateAd(input: { sponsor: string; line: string; audioUrl?: string; coverUrl?: string; durationSec?: number; palette?: Palette }): Promise<void>
+  adminDeleteAd(id: ID): Promise<void>
+  adminGetUsers(): Promise<AdminAccountRow[]>
+  adminUpdateAccountRole(id: ID, role: 'admin' | 'user'): Promise<void>
+  adminUpdateCharacter(id: ID, patch: { balance?: number; planId?: string | null; artistId?: string | null }): Promise<void>
+  adminCreateArtist(input: {
+    name: string
+    bio?: string
+    district?: string
+    genreIds?: ID[]
+    labelId?: ID | null
+    verified?: boolean
+    avatarUrl?: string
+    bannerUrl?: string
+    ownerCharacterId?: ID | null
+    palette?: Palette
+  }): Promise<ArtistDTO>
+  adminUpdateArtist(id: ID, patch: { verified?: boolean; ownerCharacterId?: ID | null }): Promise<ArtistDTO>
+  adminDeleteArtist(id: ID): Promise<void>
 }

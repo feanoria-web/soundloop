@@ -42,7 +42,7 @@ export function TrackPage() {
             className="mt-4"
             items={[
               <span key="a" className="inline-flex items-center gap-2">
-                <Avatar name={artist.name} palette={artist.palette} seed={artist.id} className="h-6 w-6" />
+                {artist && <Avatar name={artist.name} palette={artist.palette} seed={artist.id} imageUrl={artist.avatarUrl} className="h-6 w-6" />}
                 {[...track.artists, ...track.featured].map((a, i) => (
                   <span key={a.id}>
                     {i > 0 && ', '}
@@ -114,6 +114,7 @@ export function TrackPage() {
           <div className="sl-surface-card rounded-[22px] p-5">
             <h2 className="mb-4 font-display text-[18px] leading-none font-medium tracking-[-0.02em]">Krediler</h2>
             <dl className="space-y-3">
+              {data.credits.length === 0 && !data.label && <p className="text-[13.5px] text-fog">Kredi bilgisi girilmemiş.</p>}
               {data.credits.map((c) => (
                 <div key={c.role}>
                   <dt className="text-[12.5px] text-mist">{c.role}</dt>
@@ -132,17 +133,19 @@ export function TrackPage() {
               )}
             </dl>
           </div>
-          <Link to={`/sanatci/${artist.id}`} className="sl-surface-card flex items-center gap-4 rounded-[22px] p-4 transition-colors hover:bg-[var(--sl-surface-2)]">
-            <Avatar name={artist.name} palette={artist.palette} seed={artist.id} className="h-16 w-16" />
-            <span>
-              <span className="block text-[12px] font-semibold text-brand">Sanatçı</span>
-              <span className="mt-0.5 block font-display text-[19px] leading-tight font-medium tracking-[-0.02em]">{artist.name}</span>
-            </span>
-          </Link>
+          {artist && (
+            <Link to={`/sanatci/${artist.id}`} className="sl-surface-card flex items-center gap-4 rounded-[22px] p-4 transition-colors hover:bg-[var(--sl-surface-2)]">
+              <Avatar name={artist.name} palette={artist.palette} seed={artist.id} imageUrl={artist.avatarUrl} className="h-16 w-16" />
+              <span>
+                <span className="block text-[12px] font-semibold text-brand">Sanatçı</span>
+                <span className="mt-0.5 block font-display text-[19px] leading-tight font-medium tracking-[-0.02em]">{artist.name}</span>
+              </span>
+            </Link>
+          )}
         </aside>
       </div>
 
-      {data.moreByArtist.length > 0 && (
+      {artist && data.moreByArtist.length > 0 && (
         <section className="mt-11 px-2 md:px-4">
           <h2 className="mb-3 px-3.5 font-display text-[22px] leading-[1.1] font-medium tracking-[-0.025em] md:text-[25px]">{artist.name}: diğer şarkılar</h2>
           <TrackList tracks={data.moreByArtist} context={{ kind: 'artist', id: artist.id, name: artist.name, href: `/sanatci/${artist.id}` }} showCover showRelease showHeader={false} />

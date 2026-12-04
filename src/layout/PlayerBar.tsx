@@ -1,6 +1,6 @@
 /** Soundloop yüzen cam kapsül oynatıcı (.sl-player-dock / .am-glass-player) ve mobil mini oynatıcı. */
 import { Link } from 'react-router'
-import { ListMusic, Maximize2, MicVocal, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume1, Volume2, VolumeX } from 'lucide-react'
+import { ListMusic, Maximize2, MicVocal, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, SlidersHorizontal, Volume1, Volume2, VolumeX } from 'lucide-react'
 import type { TrackDTO } from '../api/types'
 import { cn } from '../lib/cn'
 import { fmtTime } from '../lib/format'
@@ -16,7 +16,7 @@ function NowArt({ className }: { className?: string }) {
   const station = usePlayer((s) => s.station)
   const ad = usePlayer((s) => s.ad)
   if (mode === 'ad' && ad) return <Cover spec={{ pattern: 'type', palette: ad.palette, seed: ad.id, text: 'Reklam' }} className={className} />
-  if (mode === 'radio' && station) return <Cover spec={{ pattern: 'dial', palette: station.palette, seed: station.id, text: station.frequency }} className={className} />
+  if (mode === 'radio' && station) return <Cover spec={{ pattern: 'dial', palette: station.palette, seed: station.id, text: station.frequency, imageUrl: station.coverUrl }} className={className} />
   if (current) return <Cover spec={current.release.cover} className={className} />
   return <div className={cn('aspect-square rounded-[14px] bg-[var(--sl-surface-2)] ring-1 ring-inset ring-line', className)} />
 }
@@ -177,7 +177,9 @@ export function PlayerBar() {
   const position = usePlayer((s) => s.position)
   const duration = usePlayer((s) => s.duration)
   const toggle = usePlayer((s) => s.toggle)
+  const eq = usePlayer((s) => s.eq)
   const setFullscreen = useUi((s) => s.setFullscreen)
+  const openModal = useUi((s) => s.openModal)
   const hasSomething = !!current || mode === 'radio' || mode === 'ad'
   const likeable: TrackDTO | null = mode !== 'ad' ? current : null
   const pct = duration ? Math.min(100, (position / duration) * 100) : 0
@@ -208,6 +210,14 @@ export function PlayerBar() {
           </div>
 
           <div className="flex shrink-0 items-center justify-end gap-0.5 lg:gap-1">
+            <IconButton
+              label="16 EQ Ekolayzır"
+              size="sm"
+              active={eq !== 'flat'}
+              onClick={() => openModal({ type: 'eq' })}
+            >
+              <SlidersHorizontal className="h-[16px] w-[16px]" />
+            </IconButton>
             <IconButton label="Senkron sözler" size="sm" disabled={!current || mode === 'ad'} onClick={() => setFullscreen('lyrics')}>
               <MicVocal className="h-[17px] w-[17px]" />
             </IconButton>

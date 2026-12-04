@@ -1,13 +1,14 @@
 /** Şarkı listesi (.sl-track-row): albüm, liste, sanatçı ve arama sayfalarında ortak. */
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Clock3, Disc3, Ellipsis, Heart, Link2, ListEnd, ListPlus, Mic2, Pause, Play, Trash2, UserRound } from 'lucide-react'
+import { Clock3, Disc3, Ellipsis, Headphones, Heart, Link2, ListEnd, ListPlus, Mic2, Pause, Play, SlidersHorizontal, Trash2, UserRound } from 'lucide-react'
 import type { TrackDTO } from '../api/types'
 import { useToggleLike } from '../hooks/actions'
 import { useLikedSet } from '../hooks/queries'
 import { cn } from '../lib/cn'
 import { fmtNumber, fmtTime } from '../lib/format'
 import { copyLink } from '../lib/share'
+import { useJam } from '../player/jamStore'
 import { usePlayer, type PlayContext } from '../player/store'
 import { Cover } from './art'
 import { EqBars, Explicit, IconButton } from './controls'
@@ -51,6 +52,7 @@ export function LikeButton({ track, className, always }: { track: TrackDTO; clas
 
 export function trackMenuItems(track: TrackDTO, extra: Array<MenuItem | 'divider'> = []): Array<MenuItem | 'divider'> {
   const openModal = useUi.getState().openModal
+  const jamRoom = useJam.getState().room
   return [
     {
       label: 'Sıraya ekle',
@@ -61,7 +63,18 @@ export function trackMenuItems(track: TrackDTO, extra: Array<MenuItem | 'divider
         toast('Sıraya eklendi', { action: { label: 'Sırayı gör', href: '/sira' } })
       },
     },
+    ...(jamRoom
+      ? [
+          {
+            label: `Jam sırasına ekle (${jamRoom.code})`,
+            icon: <Headphones className="h-4 w-4" />,
+            disabled: !track.playable,
+            onSelect: () => useJam.getState().addTrackToJam(track),
+          },
+        ]
+      : []),
     { label: 'Çalma listesine ekle', icon: <ListPlus className="h-4 w-4" />, onSelect: () => openModal({ type: 'addToPlaylist', tracks: [track] }) },
+    { label: '16 EQ ses ayarları', icon: <SlidersHorizontal className="h-4 w-4" />, onSelect: () => openModal({ type: 'eq' }) },
     ...extra,
     'divider',
     { label: 'Şarkı sayfası', icon: <Mic2 className="h-4 w-4" />, href: `/sarki/${track.id}` },

@@ -7,10 +7,9 @@ import { BRAND_PALETTE } from '../config'
 import { useMe, useTrack } from '../hooks/queries'
 import { cn } from '../lib/cn'
 import { activeLine, parseLrc } from '../player/lrc'
+import { getPresetLabel } from '../player/eq'
 import { usePlayer } from '../player/store'
-import { EQ_PRESETS, type EqPresetId } from '../player/synth'
 import { Cover } from '../ui/art'
-import { Menu } from '../ui/overlay'
 import { LikeButton } from '../ui/TrackList'
 import { useUi } from '../ui/uiStore'
 import { NowInfo, Progress, Transport, Volume } from './PlayerBar'
@@ -100,28 +99,18 @@ function LyricsView() {
 function EqMenu() {
   const { data: me } = useMe()
   const eq = usePlayer((s) => s.eq)
-  const setEq = usePlayer((s) => s.setEq)
   const openModal = useUi((s) => s.openModal)
-  const allowed = me?.plan.eq ?? false
+  const allowed = me?.plan.eq ?? true
   return (
-    <Menu
-      align="end"
-      items={(Object.keys(EQ_PRESETS) as EqPresetId[]).map((id) => ({
-        label: `${EQ_PRESETS[id].label}${eq === id ? ' ✓' : ''}`,
-        icon: allowed ? undefined : <Lock className="h-4 w-4" />,
-        onSelect: () => (allowed ? setEq(id) : openModal({ type: 'upsell', reason: 'eq' })),
-      }))}
-      trigger={(p) => (
-        <button
-          {...p}
-          className="inline-flex h-9 items-center gap-2 rounded-full border border-white/12 bg-white/10 px-3.5 text-[13px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/16"
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-          EQ: {EQ_PRESETS[eq].label}
-          {!allowed && <Lock className="h-3.5 w-3.5 text-gold" />}
-        </button>
-      )}
-    />
+    <button
+      type="button"
+      onClick={() => openModal({ type: 'eq' })}
+      className="inline-flex h-9 items-center gap-2 rounded-full border border-white/12 bg-white/10 px-3.5 text-[13px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/16"
+    >
+      <SlidersHorizontal className="h-4 w-4" />
+      16 EQ: {getPresetLabel(eq)}
+      {!allowed && <Lock className="h-3.5 w-3.5 text-gold" />}
+    </button>
   )
 }
 

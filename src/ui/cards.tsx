@@ -56,7 +56,7 @@ export function ArtistCard({ artist, className }: { artist: ArtistDTO; className
   return (
     <div className={cn(cardBase, className)}>
       <div className="relative">
-        <Avatar name={artist.name} palette={artist.palette} seed={artist.id} className="w-full shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55)] transition-transform duration-300 ease-out group-hover:scale-[1.02]" />
+        <Avatar name={artist.name} palette={artist.palette} seed={artist.id} imageUrl={artist.avatarUrl} className="w-full shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55)] transition-transform duration-300 ease-out group-hover:scale-[1.02]" />
         <CardPlay state={state} onPlay={() => playArtist(artist.id)} label={`${artist.name} çal`} />
       </div>
       <Link to={`/sanatci/${artist.id}`} className="mt-2.5 block truncate text-[14.5px] font-semibold tracking-[-0.01em] after:absolute after:inset-0 after:content-['']">
@@ -90,7 +90,7 @@ export function StationCard({ station, className }: { station: StationDTO; class
   return (
     <div className={cn(cardBase, className)}>
       <div className="relative overflow-hidden rounded-[14px] shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55)]">
-        <Cover spec={{ pattern: 'dial', palette: station.palette, seed: station.id, text: station.frequency }} className="w-full rounded-[14px] transition-transform duration-300 ease-out group-hover:scale-[1.02]" />
+        <Cover spec={{ pattern: 'dial', palette: station.palette, seed: station.id, text: station.frequency, imageUrl: station.coverUrl }} className="w-full rounded-[14px] transition-transform duration-300 ease-out group-hover:scale-[1.02]" />
         <CardPlay state={state} onPlay={() => playStation(station)} label={`${station.name} dinle`} />
       </div>
       <Link to="/radyo" className="mt-2.5 block truncate text-[14.5px] font-semibold tracking-[-0.01em] after:absolute after:inset-0 after:content-['']">

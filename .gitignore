@@ -1,6 +1,10 @@
-node_modules
-dist
-dist-preview
-*.local
+node_modules/
+dist/
+dist-preview/
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
 .env
+.env.local
 .DS_Store

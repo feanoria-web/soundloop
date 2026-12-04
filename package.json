@@ -1,23 +1,32 @@
 {
-  "name": "muzik-platformu",
+  "name": "soundloop",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
+    "dev:server": "tsx watch server/index.ts",
+    "dev:client": "vite",
     "build": "tsc -b && vite build",
     "build:preview": "tsc -b && vite build --mode preview",
+    "start": "tsx server/index.ts",
     "preview": "vite preview",
     "typecheck": "tsc -b"
   },
   "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@fastify/multipart": "^10.1.9",
+    "@fastify/static": "^11.0.0",
     "@fontsource-variable/onest": "^5.3.1",
     "@fontsource-variable/unbounded": "^5.3.0",
     "@tanstack/react-query": "^5.108.4",
+    "fastify": "^5.12.8",
     "lucide-react": "^1.87.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.3",
+    "tsx": "^4.23.15",
+    "ws": "^8.23.1",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
@@ -25,13 +34,14 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.3.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
   },
-  "description": "GTA World TR için Spotify parodisi müzik platformu: tıklanabilir tasarım prototipi (sahte veri).",
+  "description": "Soundloop müzik platformu: tam kapsamlı ses akışı, sanatçı stüdyosu, canlı radyo, Jam oturumları ve yönetim paneli.",
   "engines": {
-    "node": ">=20.19"
+    "node": ">=22.5"
   }
 }

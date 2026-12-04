@@ -35,7 +35,7 @@ export function QueuePage() {
         <section className="mt-8 px-3.5">
           <SectionTitle>Şu an dinliyorsun</SectionTitle>
           <div className="sl-surface-card flex items-center gap-4 rounded-[20px] p-4">
-            <Cover spec={{ pattern: 'dial', palette: station.palette, seed: station.id, text: station.frequency }} className="h-16 w-16 rounded-[12px]" />
+            <Cover spec={{ pattern: 'dial', palette: station.palette, seed: station.id, text: station.frequency, imageUrl: station.coverUrl }} className="h-16 w-16 rounded-[12px]" />
             <div className="min-w-0 flex-1">
               <p className="font-display text-[20px] leading-tight font-medium tracking-[-0.02em]">{station.name}</p>
               <p className="mt-1 text-[13.5px] text-fog">Canlı radyoda sıra yoktur; şarkıları istasyon seçer.</p>

@@ -215,21 +215,17 @@ export function useSubmitApplication() {
   })
 }
 
-export function useApproveApplication() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: () => api.devApproveApplication?.() ?? Promise.resolve(),
-    onSuccess: () => toast('Başvuru onaylandı (demo)'),
-    onSettled: () => qc.invalidateQueries(),
-  })
-}
-
 export function useSubmitRelease() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (input: NewReleaseInput) => api.submitRelease(input),
-    onSuccess: (r) => toast(`'${r.title}' incelemeye gönderildi`),
-    onSettled: () => qc.invalidateQueries({ queryKey: qk.dashboard }),
+    onSuccess: (r) => toast(r.status === 'review' ? `'${r.title}' yönetici incelemesine gönderildi` : `'${r.title}' yayımlandı`),
+    onError: (e) => toast(errorMessage(e), { tone: 'error' }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: qk.dashboard })
+      qc.invalidateQueries({ queryKey: qk.home })
+      qc.invalidateQueries({ queryKey: qk.adminOverview })
+    },
   })
 }
 

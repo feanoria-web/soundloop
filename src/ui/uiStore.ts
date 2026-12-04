@@ -10,6 +10,7 @@ export type ModalState =
   | { type: 'deletePlaylist'; playlist: PlaylistDTO }
   | { type: 'addToPlaylist'; tracks: TrackDTO[] }
   | { type: 'upsell'; reason: 'playlist' | 'eq' | 'ads' }
+  | { type: 'eq' }
 
 export interface Toast {
   id: number

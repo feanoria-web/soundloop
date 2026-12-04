@@ -1,13 +1,12 @@
 /** Buzlu cam kenar çubuğu, üst çubuk ve mobil alt menü. */
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
-import { ChevronLeft, ChevronRight, Heart, House, Library, LogOut, Mic2, Plus, Radio, RotateCcw, Search, Sparkles, Store, UserRound, Users } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Headphones, Heart, House, Library, LogOut, Mic2, Plus, Radio, Search, ShieldCheck, Sparkles, Store, UserRound, Users } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { auth } from '../auth'
-import { IS_PROTOTYPE } from '../config'
 import { useLibrary, useMe } from '../hooks/queries'
 import { usePlayActions, useContextPlaying } from '../hooks/actions'
 import { cn } from '../lib/cn'
-import { clearAll } from '../lib/storage'
+import { useJam } from '../player/jamStore'
 import { usePlayer } from '../player/store'
 import { Avatar, Logo, PlaylistCover } from '../ui/art'
 import { EqBars, IconButton, PremiumBadge, ThemeToggle } from '../ui/controls'
@@ -20,8 +19,9 @@ const NAV = [
   { to: '/ara', label: 'Keşfet ve Ara', icon: Search },
   { to: '/kutuphane', label: 'Kütüphane', icon: Library },
   { to: '/radyo', label: 'Canlı Radyo', icon: Radio },
+  { to: '/jam', label: 'Jam Oturumu', icon: Headphones },
   { to: '/magaza', label: 'Premium', icon: Store },
-  { to: '/sanatci-paneli', label: 'Sanatçı Paneli', icon: Mic2 },
+  { to: '/sanatci-paneli', label: 'Sanatçı Stüdyosu', icon: Mic2 },
 ]
 
 function SidebarPlaylist({ playlist }: { playlist: PlaylistDTO }) {
@@ -49,6 +49,7 @@ function SidebarPlaylist({ playlist }: { playlist: PlaylistDTO }) {
 export function Sidebar() {
   const { data: me } = useMe()
   const { data: library } = useLibrary()
+  const jamRoom = useJam((s) => s.room)
   const openModal = useUi((s) => s.openModal)
   const likedState = useContextPlaying('liked', 'liked')
   const { playLiked } = usePlayActions()
@@ -61,7 +62,7 @@ export function Sidebar() {
   return (
     <aside className="hidden w-[236px] shrink-0 flex-col gap-2.5 md:flex lg:w-[272px]">
       <div className="am-glass-sidebar rounded-[22px] px-4 pt-5 pb-3.5">
-        <NavLink to="/" className="mb-5 ml-1.5 inline-flex items-center" aria-label="Ana sayfa">
+        <NavLink to="/" className="mb-4 ml-1.5 inline-flex items-center" aria-label="Ana sayfa">
           <Logo />
         </NavLink>
         <nav aria-label="Ana menü" className="flex flex-col gap-0.5">
@@ -72,19 +73,39 @@ export function Sidebar() {
               end={end}
               className={({ isActive }) =>
                 cn(
-                  'flex h-[42px] items-center gap-3 rounded-[12px] px-3 text-[14px] font-semibold tracking-[-0.01em] transition-colors duration-150',
+                  'flex h-[40px] items-center gap-3 rounded-[12px] px-3 text-[13.5px] font-semibold tracking-[-0.01em] transition-colors duration-150',
                   isActive ? 'bg-[var(--sl-surface-2)] text-paper' : 'text-fog hover:bg-[var(--am-hover-tint)] hover:text-paper',
                 )
               }
             >
               {({ isActive }) => (
                 <>
-                  <Icon className={cn('h-[20px] w-[20px] shrink-0 transition-colors', isActive && 'text-brand')} strokeWidth={isActive ? 2.3 : 1.9} />
-                  <span className="truncate">{label}</span>
+                  <Icon className={cn('h-[19px] w-[19px] shrink-0 transition-colors', isActive && 'text-brand')} strokeWidth={isActive ? 2.3 : 1.9} />
+                  <span className="min-w-0 flex-1 truncate">{label}</span>
+                  {to === '/jam' && jamRoom && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-brand/15 px-2 py-0.5 text-[10.5px] font-bold text-brand">
+                      <span className="live-dot h-1.5 w-1.5 rounded-full bg-brand" />
+                      {jamRoom.participants.length}
+                    </span>
+                  )}
                 </>
               )}
             </NavLink>
           ))}
+          {me?.isAdmin && (
+            <NavLink
+              to="/yonetim"
+              className={({ isActive }) =>
+                cn(
+                  'mt-1 flex h-[40px] items-center gap-3 rounded-[12px] border border-brand/20 px-3 text-[13.5px] font-semibold tracking-[-0.01em] transition-colors duration-150',
+                  isActive ? 'bg-brand/18 text-brand' : 'bg-brand/8 text-brand/90 hover:bg-brand/15 hover:text-brand',
+                )
+              }
+            >
+              <ShieldCheck className="h-[19px] w-[19px] shrink-0" />
+              <span className="truncate">Yönetim Paneli</span>
+            </NavLink>
+          )}
         </nav>
       </div>
 
@@ -141,7 +162,6 @@ export function Sidebar() {
           </NavLink>
           {library?.playlists.map((p) => <SidebarPlaylist key={p.id} playlist={p} />)}
         </div>
-        {IS_PROTOTYPE && <p className="border-t border-line px-4 py-3 text-[11.5px] leading-snug text-mist">Prototip: tüm veriler sahte, ödemeler gerçek değil.</p>}
       </div>
     </aside>
   )
@@ -162,23 +182,13 @@ export function UserMenu() {
     <Menu
       items={[
         { label: 'Profil', icon: <UserRound className="h-4 w-4" />, href: `/profil/${me.character.id}` },
-        { label: 'Sanatçı paneli', icon: <Mic2 className="h-4 w-4" />, href: '/sanatci-paneli' },
-        { label: me.plan.id === 'free' ? "Premium'a geç" : 'Aboneliğin', icon: <Store className="h-4 w-4" />, href: '/magaza' },
+        { label: 'Sanatçı stüdyosu', icon: <Mic2 className="h-4 w-4" />, href: '/sanatci-paneli' },
+        { label: 'Jam oturumu', icon: <Headphones className="h-4 w-4" />, href: '/jam' },
+        ...(me.isAdmin ? [{ label: 'Yönetim paneli', icon: <ShieldCheck className="h-4 w-4" />, href: '/yonetim' }] : []),
+        { label: me.plan.priceMonthly === 0 ? "Premium'a geç" : 'Aboneliğin', icon: <Store className="h-4 w-4" />, href: '/magaza' },
         'divider',
+        { label: 'Tanıtım sayfası', icon: <Sparkles className="h-4 w-4" />, href: '/tanitim' },
         { label: 'Karakter değiştir', icon: <Users className="h-4 w-4" />, onSelect: switchCharacter },
-        ...(IS_PROTOTYPE
-          ? [
-              {
-                label: 'Prototip verisini sıfırla',
-                icon: <RotateCcw className="h-4 w-4" />,
-                onSelect: () => {
-                  usePlayer.getState().reset()
-                  clearAll()
-                  location.reload()
-                },
-              },
-            ]
-          : []),
         {
           label: 'Çıkış yap',
           icon: <LogOut className="h-4 w-4" />,
@@ -186,7 +196,7 @@ export function UserMenu() {
             usePlayer.getState().reset()
             await auth.logout()
             qc.clear()
-            navigate('/giris')
+            navigate('/')
           },
         },
       ]}
@@ -196,9 +206,13 @@ export function UserMenu() {
           className="flex h-10 items-center gap-2 rounded-full border border-line bg-[var(--sl-glass)] py-1 pr-3.5 pl-1 text-[13.5px] font-semibold tracking-[-0.01em] backdrop-blur-xl transition-colors hover:bg-[var(--sl-surface-2)]"
           aria-label="Hesap menüsü"
         >
-          <Avatar name={me.character.name} palette={me.character.palette} seed={me.character.id} className="h-7.5 w-7.5" />
+          <Avatar name={me.character.name} palette={me.character.palette} seed={me.character.id} imageUrl={me.character.avatarUrl} className="h-7.5 w-7.5" />
           <span className="hidden max-w-36 truncate sm:block">{me.character.name}</span>
-          {me.plan.id !== 'free' && <PremiumBadge className="hidden lg:inline-flex" />}
+          {me.isAdmin ? (
+            <span className="hidden rounded-full bg-brand/15 px-2 py-0.5 text-[11px] font-bold text-brand lg:inline-flex">Admin</span>
+          ) : (
+            me.character.isPremium && <PremiumBadge className="hidden lg:inline-flex" />
+          )}
         </button>
       )}
     />
@@ -209,6 +223,7 @@ export function TopBar({ solid, title }: { solid: boolean; title?: string }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { data: me } = useMe()
+  const jamRoom = useJam((s) => s.room)
   const onSearchPage = pathname.startsWith('/ara')
 
   return (
@@ -248,8 +263,17 @@ export function TopBar({ solid, title }: { solid: boolean; title?: string }) {
       </span>
 
       <div className="ml-auto flex items-center gap-2">
+        {jamRoom && (
+          <Link
+            to={`/jam/${jamRoom.code}`}
+            className="hidden h-9 items-center gap-2 rounded-full border border-brand/35 bg-brand/12 px-3.5 text-[12.5px] font-bold text-brand backdrop-blur-xl transition-colors hover:bg-brand/20 sm:inline-flex"
+          >
+            <span className="live-dot h-2 w-2 rounded-full bg-brand" />
+            {jamRoom.code}
+          </Link>
+        )}
         <ThemeToggle className="bg-[var(--sl-glass)] backdrop-blur-xl" />
-        {me?.plan.id === 'free' && (
+        {me && !me.character.isPremium && !me.isAdmin && (
           <NavLink
             to="/magaza"
             className="sl-cta-glow hidden h-9 items-center gap-1.5 rounded-full bg-brand px-4 text-[13px] font-semibold tracking-[-0.01em] text-brand-ink transition-transform hover:scale-[1.02] hover:bg-brand-hi active:scale-[0.98] sm:inline-flex"
@@ -270,8 +294,8 @@ export function MobileNav() {
     { to: '/', label: 'Ana sayfa', icon: House },
     { to: '/ara', label: 'Ara', icon: Search },
     { to: '/kutuphane', label: 'Kütüphane', icon: Library },
+    { to: '/jam', label: 'Jam', icon: Headphones },
     { to: '/radyo', label: 'Radyo', icon: Radio },
-    { to: '/magaza', label: 'Premium', icon: Store },
   ]
   return (
     <nav aria-label="Alt menü" className="grid grid-cols-5 border-t border-line bg-[var(--sl-glass-strong)] backdrop-blur-2xl backdrop-saturate-150 md:hidden">

@@ -47,7 +47,7 @@ function TopResult({ top }: { top: NonNullable<SearchResults['top']> }) {
   const view =
     top.kind === 'artist'
       ? {
-          art: <Avatar name={top.artist.name} palette={top.artist.palette} seed={top.artist.id} className="h-24 w-24 shadow-[0_16px_36px_-12px_rgba(0,0,0,0.55)]" />,
+          art: <Avatar name={top.artist.name} palette={top.artist.palette} seed={top.artist.id} imageUrl={top.artist.avatarUrl} className="h-24 w-24 shadow-[0_16px_36px_-12px_rgba(0,0,0,0.55)]" />,
           title: top.artist.name,
           sub: 'Sanatçı',
           href: `/sanatci/${top.artist.id}`,
@@ -187,14 +187,20 @@ export function SearchPage() {
               </div>
             </section>
           )}
-          <section className="mt-9 px-5 md:px-8">
-            <h2 className="mb-4 font-display text-[22px] leading-[1.1] font-medium tracking-[-0.025em] md:text-[25px]">Türlere göz at</h2>
-            <div className="grid grid-cols-2 gap-3.5 @xl:grid-cols-3 @4xl:grid-cols-4 @6xl:grid-cols-6">
-              {genres?.map((g) => (
-                <GenreTile key={g.id} genre={g} />
-              ))}
-            </div>
-          </section>
+          {genres && genres.length > 0 ? (
+            <section className="mt-9 px-5 md:px-8">
+              <h2 className="mb-4 font-display text-[22px] leading-[1.1] font-medium tracking-[-0.025em] md:text-[25px]">Türlere göz at</h2>
+              <div className="grid grid-cols-2 gap-3.5 @xl:grid-cols-3 @4xl:grid-cols-4 @6xl:grid-cols-6">
+                {genres.map((g) => (
+                  <GenreTile key={g.id} genre={g} />
+                ))}
+              </div>
+            </section>
+          ) : (
+            <section className="mt-9 px-5 md:px-8">
+              <p className="text-[14.5px] text-fog">Katalogdaki şarkı, sanatçı, albüm, liste veya karakter profillerinde arama yapmak için yukarıya yazmaya başla.</p>
+            </section>
+          )}
         </>
       )}
 
@@ -246,7 +252,7 @@ export function SearchPage() {
                 <Shelf title="Profiller">
                   {results.profiles.map((c) => (
                     <Link key={c.id} to={`/profil/${c.id}`} className="group block rounded-[18px] p-2.5 -m-2.5 transition-colors hover:bg-[var(--am-hover-tint)]">
-                      <Avatar name={c.name} palette={c.palette} seed={c.id} className="w-full transition-transform duration-300 group-hover:scale-[1.02]" />
+                      <Avatar name={c.name} palette={c.palette} seed={c.id} imageUrl={c.avatarUrl} className="w-full transition-transform duration-300 group-hover:scale-[1.02]" />
                       <span className="mt-2.5 block truncate text-[14.5px] font-semibold group-hover:underline">{c.name}</span>
                       <span className="block text-[13px] text-fog">Profil</span>
                     </Link>
@@ -265,7 +271,7 @@ export function SearchPage() {
                   {filter === 'profiles' &&
                     results.profiles.map((c) => (
                       <Link key={c.id} to={`/profil/${c.id}`} className="group block rounded-[18px] p-2.5 -m-2.5 transition-colors hover:bg-[var(--am-hover-tint)]">
-                        <Avatar name={c.name} palette={c.palette} seed={c.id} className="w-full transition-transform duration-300 group-hover:scale-[1.02]" />
+                        <Avatar name={c.name} palette={c.palette} seed={c.id} imageUrl={c.avatarUrl} className="w-full transition-transform duration-300 group-hover:scale-[1.02]" />
                         <span className="mt-2.5 block truncate text-[14.5px] font-semibold group-hover:underline">{c.name}</span>
                         <span className="block text-[13px] text-fog">{c.district}</span>
                       </Link>

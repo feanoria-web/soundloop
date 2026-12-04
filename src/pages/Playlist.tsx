@@ -221,7 +221,7 @@ export function LikedPage() {
             items={[
               me ? (
                 <span key="m" className="inline-flex items-center gap-2 font-semibold text-paper">
-                  <Avatar name={me.character.name} palette={me.character.palette} seed={me.character.id} className="h-6 w-6" />
+                  <Avatar name={me.character.name} palette={me.character.palette} seed={me.character.id} imageUrl={me.character.avatarUrl} className="h-6 w-6" />
                   {me.character.name}
                 </span>
               ) : null,

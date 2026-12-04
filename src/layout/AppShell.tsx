@@ -3,7 +3,6 @@ import { Outlet, useLocation } from 'react-router'
 import { useMe } from '../hooks/queries'
 import { PlayerController } from '../player/PlayerController'
 import { usePlayer } from '../player/store'
-import { ToastHost } from '../ui/overlay'
 import { useUi } from '../ui/uiStore'
 import { MobileNav, Sidebar, TopBar } from './Chrome'
 import { FullscreenPlayer } from './FullscreenPlayer'
@@ -48,7 +47,6 @@ export function AppShell() {
       <MobileNav />
       <FullscreenPlayer />
       <ModalHost />
-      <ToastHost />
     </div>
   )
 }

@@ -388,7 +388,21 @@ function initials(name: string) {
   return (first + second).toLocaleUpperCase('tr-TR')
 }
 
-export function Avatar({ name, palette, seed, className, square }: { name: string; palette: Palette; seed: string; className?: string; square?: boolean }) {
+export function Avatar({
+  name,
+  palette,
+  seed,
+  imageUrl,
+  className,
+  square,
+}: {
+  name: string
+  palette: Palette
+  seed: string
+  imageUrl?: string
+  className?: string
+  square?: boolean
+}) {
   const uid = useUid()
   const r = rng(hash(seed))
   const [a, b, c] = palette
@@ -397,47 +411,55 @@ export function Avatar({ name, palette, seed, className, square }: { name: strin
   const radius = !hasRadiusClass(className) && (square ? 'rounded-[12px]' : 'rounded-full')
   return (
     <div className={cn('relative aspect-square overflow-hidden bg-tide ring-1 ring-inset ring-white/[0.08]', radius, className)} aria-hidden>
-      <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
-        <defs>
-          <radialGradient id={`${uid}a`} cx={cx / 100} cy={cy / 100} r="0.9">
-            <stop offset="0" stopColor={a} />
-            <stop offset="0.55" stopColor={b} />
-            <stop offset="1" stopColor={c} />
-          </radialGradient>
-        </defs>
-        <rect width="100" height="100" fill={`url(#${uid}a)`} />
-        {[0, 1, 2, 3].map((i) => (
-          <circle key={i} cx={cx} cy={cy} r={18 + i * 16} fill="none" stroke={c} strokeOpacity="0.18" strokeWidth="1.2" />
-        ))}
-        <text x="50" y="50" dy="0.34em" textAnchor="middle" fontFamily="Unbounded Variable, Onest Variable, sans-serif" fontWeight={700} fontSize="32" fill={c} fillOpacity="0.9">
-          {initials(name)}
-        </text>
-      </svg>
+      {imageUrl ? (
+        <img src={imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      ) : (
+        <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
+          <defs>
+            <radialGradient id={`${uid}a`} cx={cx / 100} cy={cy / 100} r="0.9">
+              <stop offset="0" stopColor={a} />
+              <stop offset="0.55" stopColor={b} />
+              <stop offset="1" stopColor={c} />
+            </radialGradient>
+          </defs>
+          <rect width="100" height="100" fill={`url(#${uid}a)`} />
+          {[0, 1, 2, 3].map((i) => (
+            <circle key={i} cx={cx} cy={cy} r={18 + i * 16} fill="none" stroke={c} strokeOpacity="0.18" strokeWidth="1.2" />
+          ))}
+          <text x="50" y="50" dy="0.34em" textAnchor="middle" fontFamily="Unbounded Variable, Onest Variable, sans-serif" fontWeight={700} fontSize="32" fill={c} fillOpacity="0.9">
+            {initials(name)}
+          </text>
+        </svg>
+      )}
       <div className="grain" />
     </div>
   )
 }
 
 /** Sanatçı sayfasının geniş başlık görseli. */
-export function Banner({ palette, seed, className }: { palette: Palette; seed: string; className?: string }) {
+export function Banner({ palette, seed, imageUrl, className }: { palette: Palette; seed: string; imageUrl?: string; className?: string }) {
   const uid = useUid()
   const r = rng(hash(seed + ':banner'))
   const [a, b, c] = palette
   return (
     <div className={cn('absolute inset-0 overflow-hidden', className)} aria-hidden>
-      <svg viewBox="0 0 400 160" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
-        <defs>
-          <filter id={`${uid}f`} x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="28" />
-          </filter>
-        </defs>
-        <rect width="400" height="160" fill={c} />
-        <g filter={`url(#${uid}f)`}>
-          <circle cx={60 + r() * 120} cy={40 + r() * 60} r={92} fill={a} opacity="0.82" />
-          <circle cx={220 + r() * 140} cy={30 + r() * 60} r={112} fill={b} opacity="0.78" />
-          <circle cx={150 + r() * 100} cy={150} r={72} fill={a} opacity="0.48" />
-        </g>
-      </svg>
+      {imageUrl ? (
+        <img src={imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      ) : (
+        <svg viewBox="0 0 400 160" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
+          <defs>
+            <filter id={`${uid}f`} x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="28" />
+            </filter>
+          </defs>
+          <rect width="400" height="160" fill={c} />
+          <g filter={`url(#${uid}f)`}>
+            <circle cx={60 + r() * 120} cy={40 + r() * 60} r={92} fill={a} opacity="0.82" />
+            <circle cx={220 + r() * 140} cy={30 + r() * 60} r={112} fill={b} opacity="0.78" />
+            <circle cx={150 + r() * 100} cy={150} r={72} fill={a} opacity="0.48" />
+          </g>
+        </svg>
+      )}
       <div className="grain" />
     </div>
   )
